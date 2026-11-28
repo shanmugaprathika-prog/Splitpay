@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SplitPay – Expense Sharing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#1d2330;--mute:#667085;--line:#e3e8ef;--blue:#1a73e8;--green:#188038;--red:#d93025;--soft:#e8f0fe;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121620;--card:#1b2130;--ink:#eef1f7;--mute:#9aa4b8;--line:#2a3144;--blue:#8ab4f8;--green:#81c995;--red:#f28b82;--soft:#24304a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121620;--card:#1b2130;--ink:#eef1f7;--mute:#9aa4b8;--line:#2a3144;--blue:#8ab4f8;--green:#81c995;--red:#f28b82;--soft:#24304a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,#4285f4 0 25%,#ea4335 25% 50%,#fbbc04 50% 75%,#34a853 75%);height:4px;display:block;width:64px;border-radius:2px;margin-top:6px}
+.total{text-align:right}.total b{font-size:26px;font-weight:800;display:block}.total small{color:var(--mute)}
+.grid{display:grid;grid-template-columns:1fr 1.25fr;gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:16px;font-weight:700}
+.row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+.grow{flex:1;min-width:0}.grow small{color:var(--mute);display:block}
+.pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:20px;cursor:pointer;user-select:none;font-size:14px}
+.chip input{width:auto;margin:0}
+.chip:has(input:checked){background:var(--soft);border-color:var(--blue);color:var(--blue)}
+button{font:inherit;font-weight:700;border:0;border-radius:24px;padding:10px 18px;cursor:pointer;background:var(--blue);color:#fff}
+.dark-btn{color:#0b1220}
+button.ghost{background:var(--soft);color:var(--blue)}
+button.sm{padding:6px 14px;font-size:13px}
+.full{width:100%;margin-top:14px}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.empty{color:var(--mute);padding:8px 0}
+.add{display:flex;gap:8px;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#202124;color:#fff;padding:10px 18px;border-radius:24px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>SplitPay<span></span></h1><div style="color:var(--mute);margin-top:6px">Split bills with friends and settle up in one tap</div></div>
+    <div class="total"><small>Group total</small><b id="total">₹0</b></div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2>Balances</h2>
+        <div id="balances"></div>
+        <div class="add"><input id="newName" placeholder="Add a friend" maxlength="20" aria-label="Friend name"><button class="ghost sm" id="addP">Add</button></div>
+      </div>
+      <div class="card">
+        <h2>Settle up</h2>
+        <div id="settle"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Add an expense</h2>
+        <label for="desc">What was it for?</label>
+        <input id="desc" placeholder="Dinner at Murugan Idli" maxlength="60">
+        <div class="hint" id="cat"></div>
+        <label for="amt">Amount (₹)</label>
+        <input id="amt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0">
+        <label for="payer">Paid by</label>
+        <select id="payer"></select>
+        <label>Split equally between</label>
+        <div class="chips" id="split"></div>
+        <button class="full" id="save">Add expense</button>
+      </div>
+      <div class="card">
+        <h2>Activity</h2>
+        <div id="list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+var COLORS=['#4285f4','#ea4335','#f9ab00','#34a853','#a142f4','#12a4af'];
+var state={people:['You','Priya','Arjun','Meena'],items:[]};
+try{var s=localStorage.getItem('splitpay');if(s)state=JSON.parse(s);}catch(e){}
+var $=function(i){return document.getElementById(i)};
+function save(){try{localStorage.setItem('splitpay',JSON.stringify(state));}catch(e){}}
+function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML}
+function inr(n){return '₹'+Math.abs(n).toLocaleString('en-IN',{maximumFractionDigits:2})}
+function col(n){return COLORS[state.people.indexOf(n)%COLORS.length]}
+function av(n){return '<div class="av" style="background:'+col(n)+'">'+esc(n[0].toUpperCase())+'</div>'}
+var CATS=[[/food|dinner|lunch|breakfast|pizza|biryani|idli|dosa|cafe|coffee|restaurant|snack/i,'🍽️','Food'],[/cab|uber|ola|taxi|fuel|petrol|diesel|auto|bus|train|flight/i,'🚕','Travel'],[/hotel|stay|room|resort|airbnb/i,'🏨','Stay'],[/movie|ticket|show|game|concert/i,'🎬','Fun'],[/grocer|milk|veg|mart|bigbasket|swiggy|zepto/i,'🛒','Groceries'],[/rent|bill|wifi|electric|water|gas|recharge/i,'💡','Bills']];
+function cat(d){for(var i=0;i<CATS.length;i++)if(CATS[i][0].test(d))return CATS[i];return[null,'🧾','General']}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on')},1800)}
+
+function nets(){
+  var n={};state.people.forEach(function(p){n[p]=0});
+  state.items.forEach(function(e){
+    if(e.type==='pay'){n[e.from]+=e.amt;n[e.to]-=e.amt;return}
+    var sh=e.amt/e.split.length;n[e.payer]+=e.amt;e.split.forEach(function(p){n[p]-=sh});
+  });
+  return n;
+}
+function plan(n){
+  var c=[],d=[];
+  Object.keys(n).forEach(function(p){var v=Math.round(n[p]*100)/100;if(v>0.01)c.push([p,v]);else if(v<-0.01)d.push([p,-v])});
+  var out=[];c.sort(function(a,b){return b[1]-a[1]});d.sort(function(a,b){return b[1]-a[1]});
+  var i=0,j=0;
+  while(i<c.length&&j<d.length){var m=Math.min(c[i][1],d[j][1]);out.push({from:d[j][0],to:c[i][0],amt:Math.round(m*100)/100});c[i][1]-=m;d[j][1]-=m;if(c[i][1]<0.01)i++;if(d[j][1]<0.01)j++}
+  return out;
+}
+function render(){
+  var n=nets(),tot=0;state.items.forEach(function(e){if(e.type!=='pay')tot+=e.amt});
+  $('total').textContent=inr(tot);
+  $('balances').innerHTML=state.people.map(function(p){var v=Math.round(n[p]*100)/100;
+    return '<div class="row">'+av(p)+'<div class="grow"><b>'+esc(p)+'</b><small>'+(v>0?'gets back':v<0?'owes':'all settled')+'</small></div><span class="'+(v>0?'pos':v<0?'neg':'')+'">'+(v===0?'₹0':inr(v))+'</span></div>'}).join('');
+  var pl=plan(n);
+  $('settle').innerHTML=pl.length?pl.map(function(t,i){return '<div class="row">'+av(t.from)+'<div class="grow"><b>'+esc(t.from)+'</b> pays <b>'+esc(t.to)+'</b><small>'+inr(t.amt)+'</small></div><button class="sm" data-i="'+i+'">Pay '+inr(t.amt)+'</button></div>'}).join(''):'<div class="empty">Everyone is settled up. Add an expense to start.</div>';
+  $('settle').querySelectorAll('button').forEach(function(b){b.onclick=function(){var t=pl[b.dataset.i];state.items.push({type:'pay',from:t.from,to:t.to,amt:t.amt,id:Date.now()});save();render();toast(t.from+' paid '+t.to+' '+inr(t.amt))}});
+  $('list').innerHTML=state.items.length?state.items.slice().reverse().map(function(e){
+    if(e.type==='pay')return '<div class="row"><div class="av" style="background:var(--green)">✓</div><div class="grow"><b>'+esc(e.from)+' paid '+esc(e.to)+'</b><small>Settlement</small></div><span class="pos">'+inr(e.amt)+'</span></div>';
+    var c=cat(e.desc);return '<div class="row"><div class="av" style="background:var(--soft);font-size:18px">'+c[1]+'</div><div class="grow"><b>'+esc(e.desc)+'</b><small>'+esc(e.payer)+' paid · split '+e.split.length+' ways · '+inr(e.amt/e.split.length)+' each</small></div><span>'+inr(e.amt)+'</span></div>'}).join(''):'<div class="empty">No expenses yet.</div>';
+  var pv=$('payer').value;
+  $('payer').innerHTML=state.people.map(function(p){return '<option>'+esc(p)+'</option>'}).join('');if(pv)$('payer').value=pv;
+  var chk={};$('split').querySelectorAll('input').forEach(function(i){chk[i.value]=i.checked});
+  $('split').innerHTML=state.people.map(function(p){return '<label class="chip" style="margin:0"><input type="checkbox" value="'+esc(p)+'"'+(chk[p]===false?'':' checked')+'>'+esc(p)+'</label>'}).join('');
+}
+$('desc').oninput=function(){var c=cat(this.value);$('cat').textContent=this.value?'Category: '+c[1]+' '+c[2]:''};
+$('save').onclick=function(){
+  var d=$('desc').value.trim(),a=parseFloat($('amt').value),sp=[];
+  $('split').querySelectorAll('input:checked').forEach(function(i){sp.push(i.value)});
+  if(!d)return toast('Enter what the expense was for');
+  if(!(a>0))return toast('Enter an amount above ₹0');
+  if(!sp.length)return toast('Pick at least one person to split with');
+  state.items.push({desc:d,amt:a,payer:$('payer').value,split:sp,id:Date.now()});
+  $('desc').value='';$('amt').value='';$('cat').textContent='';save();render();toast('Expense added');
+};
+$('addP').onclick=function(){
+  var v=$('newName').value.trim();
+  if(!v)return toast('Enter a name');
+  if(state.people.indexOf(v)>-1)return toast(v+' is already in the group');
+  state.people.push(v);$('newName').value='';save();render();
+};
+render();
+</script>
+</body>
+</html>
